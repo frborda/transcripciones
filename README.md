@@ -263,9 +263,10 @@ Los scripts de Python están en `src/`; los de PowerShell (puntos de entrada), e
 - **No se re-ejecutan** pasos pesados si su salida ya existe (salvo `-Force`).
 - Modelo por defecto `large-v3`. Para pruebas rápidas: `--modelo tiny`.
 - El **modelo y el effort de Claude** que usa el watcher se definen en
-  **`claude_models.json`** (por defecto Opus 4.8 / `xhigh`), para no hardcodearlos en
-  el código. Se pueden pisar en runtime con las variables de entorno `CLAUDE_MODEL` y
-  `CLAUDE_EFFORT`. Tras cambiarlo, reiniciar el watcher.
+  **`claude_models.json`** (por defecto **Opus 5** / `xhigh`), para no hardcodearlos en
+  el código. El archivo se lee **en cada lanzamiento**, así que un cambio aplica a la
+  próxima reunión **sin reiniciar el watcher**. Se puede pisar en runtime con las
+  variables de entorno `CLAUDE_MODEL` y `CLAUDE_EFFORT`.
 
 ## 8. Clientes de grabación (opcionales)
 

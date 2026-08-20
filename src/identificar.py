@@ -37,6 +37,11 @@ ROOT = RAIZ.parent
 sys.path.insert(0, str(RAIZ))
 import util  # noqa: E402
 
+# la consola de Windows (cp1252) no banca los símbolos de estado (✔/≈):
+# sin esto el print final crashea y se pierde la corrida entera
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 MODELO_EMB = "pyannote/wespeaker-voxceleb-resnet34-LM"
 # Umbrales de coseno, calibrados con la sesión parlamentaria de 90 min:
 #   mismo hablante (centroides de mitades distintas): 0.892 - 0.947

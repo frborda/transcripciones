@@ -105,7 +105,7 @@ async def enviar_msg(chat, texto):
 # hablantes, redacción y PDFs). NO se hardcodean: se leen de claude_models.json (raíz);
 # se pueden pisar en runtime con CLAUDE_MODEL / CLAUDE_EFFORT. El fallback embebido es
 # solo una red de seguridad si faltara el archivo.
-def _claude_defaults(clave, fb_model="claude-opus-4-8", fb_effort="xhigh"):
+def _claude_defaults(clave, fb_model="claude-opus-5", fb_effort="xhigh"):
     model, effort = fb_model, fb_effort
     try:
         cfg = json.loads((ROOT / "claude_models.json").read_text(encoding="utf-8-sig"))
@@ -118,9 +118,12 @@ def _claude_defaults(clave, fb_model="claude-opus-4-8", fb_effort="xhigh"):
     return model, effort
 
 
-_CL_MODEL, _CL_EFFORT = _claude_defaults("tg_watcher")
-CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", _CL_MODEL)
-CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", _CL_EFFORT)
+def claude_modelo_effort():
+    """Modelo/effort de la próxima sesión headless. Se lee en CADA lanzamiento: así
+    un cambio en claude_models.json aplica sin tener que reiniciar el watcher."""
+    model, effort = _claude_defaults("tg_watcher")
+    return (os.environ.get("CLAUDE_MODEL", model),
+            os.environ.get("CLAUDE_EFFORT", effort))
 
 REGLAS_ONESHOT = (
     "Usá siempre el python del venv (ruta completa). "
@@ -229,18 +232,20 @@ def prompt_sesion(ses_dir, chat_id):
 
 def lanzar_claude(prompt, chat_id):
     cmd = os.environ.get("CLAUDE_CMD", "claude")
+    modelo, effort = claude_modelo_effort()
     ts = time.strftime("%Y%m%d-%H%M%S")
     log = (TG_DIR / f"run_{chat_id}_{ts}.log").open("w", encoding="utf-8")
     flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
         proc = subprocess.Popen([cmd, "--dangerously-skip-permissions",
-                                 "--model", CLAUDE_MODEL, "--effort", CLAUDE_EFFORT,
+                                 "--model", modelo, "--effort", effort,
                                  "-p", prompt],
                                 cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT,
                                 creationflags=flags)
     finally:
         log.close()  # el hijo ya tiene su propio handle duplicado
-    print(f"[watcher] Claude headless lanzado para el chat {chat_id}", flush=True)
+    print(f"[watcher] Claude headless lanzado para el chat {chat_id} "
+          f"({modelo}, effort {effort})", flush=True)
     return proc
 
 
