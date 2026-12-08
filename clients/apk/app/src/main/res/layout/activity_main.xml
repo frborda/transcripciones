@@ -3,321 +3,805 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingHorizontal="18dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="16dp"
-    android:background="?attr/colorSurface">
+    android:background="@color/fondo"
+    android:orientation="vertical">
 
-    <!-- ===== Cabecera: ícono + título + engranaje de configuración ===== -->
+    <!-- ===== Barra superior ===== -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_barra_superior"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
 
         <ImageView
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_brand_circle"
-            android:padding="10dp"
-            android:src="@drawable/ic_mic"
-            app:tint="@color/on_brand"
-            android:contentDescription="@null" />
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:src="@drawable/ic_grilla" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Grabador de reuniones"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:letterSpacing="-0.01" />
-
-            <TextView
-                android:id="@+id/tvSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Reuniones → PDFs por Telegram"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:fontFamily="sans-serif-medium"
+            android:text="Grabador de reuniones"
+            android:textColor="@color/on_brand"
+            android:textSize="16sp" />
 
         <ImageButton
             android:id="@+id/btnConfig"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Configuración"
+            android:padding="11dp"
             android:src="@drawable/ic_tune"
-            app:tint="?attr/colorOnSurfaceVariant"
-            android:contentDescription="Configuración" />
+            app:tint="@color/on_brand" />
 
         <ImageButton
             android:id="@+id/btnSalir"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Salir"
+            android:padding="11dp"
             android:src="@drawable/ic_close"
-            app:tint="?attr/colorOnSurfaceVariant"
-            android:contentDescription="Salir" />
+            app:tint="@color/on_brand" />
     </LinearLayout>
 
-    <!-- ===== Estado ===== -->
-    <com.google.android.material.card.MaterialCardView
+    <!-- ===== Panel de control ===== -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainer">
+        android:background="@drawable/bg_panel_control"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="13dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp">
+
+            <TextView
+                android:id="@+id/tvTitulo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|start"
+                android:fontFamily="sans-serif-medium"
+                android:text="Reuniones"
+                android:textColor="@color/texto"
+                android:textSize="18sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTest"
+                style="@style/Btn.Enlace"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_gravity="center_vertical|end"
+                android:layout_marginEnd="-8dp"
+                android:paddingHorizontal="8dp"
+                android:text="Probar micrófono" />
+
+            <TextView
+                android:id="@+id/chipVoz"
+                style="@style/Etiqueta"
+                android:layout_gravity="center_vertical|end"
+                android:background="@drawable/bg_pildora"
+                android:text="Sin voz"
+                android:textColor="@color/tag_gris_fg"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <com.fer.grabador.BarraEtapas
+            android:id="@+id/barraEtapas"
+            android:layout_width="match_parent"
+            android:layout_height="33dp"
+            android:layout_marginTop="2dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/dotEstado"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@drawable/status_dot" />
+
+            <TextView
+                android:id="@+id/tvEstado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="detenido"
+                android:textColor="@color/texto_sec"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ===== Contenido ===== -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="12dp">
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp">
 
-            <!-- fila 1: punto + estado + acciones (EQ / Probar). Las filas de
-                 abajo quedan a ANCHO COMPLETO: el slider ya no compite con los
-                 botones por el espacio horizontal. -->
+            <!-- actualización de la app -->
             <LinearLayout
+                android:id="@+id/panelActualizacion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/dotEstado"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:background="@drawable/status_dot" />
-
-                <TextView
-                    android:id="@+id/tvEstado"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="detenido"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEq"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
-                    android:minWidth="0dp"
-                    android:text="EQ"
-                    android:textAllCaps="false" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTest"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
-                    android:minWidth="0dp"
-                    android:text="Probar"
-                    android:textAllCaps="false" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvTimer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:text=""
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/pbNivel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:trackThickness="6dp"
-                app:trackCornerRadius="3dp"
-                android:max="100"
-                android:visibility="gone" />
-
-            <!-- supresión de ruido en vivo + claridad + LED de voz (verde = detecta) -->
-            <LinearLayout
-                android:id="@+id/filaSupresion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_aviso"
+                android:orientation="vertical"
+                android:padding="12dp"
                 android:visibility="gone">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="supresión"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/slSupresion"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:valueFrom="0"
-                    android:valueTo="100"
-                    android:stepSize="1"
-                    app:labelBehavior="gone"
-                    app:trackHeight="8dp"
-                    app:thumbRadius="10dp" />
-
-                <TextView
-                    android:id="@+id/tvCalidad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:fontFamily="monospace"
-                    android:text=""
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <View
-                    android:id="@+id/ledVoz"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/status_dot" />
-            </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- ===== Acciones ===== -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnIniciar"
-        style="@style/Btn.Action"
-        android:layout_marginTop="12dp"
-        android:backgroundTint="@color/rec_green"
-        android:text="Iniciar grabación"
-        app:icon="@drawable/ic_mic" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnCortar"
-        style="@style/Btn.Action"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="@color/cut_blue"
-        android:text="Cortar y enviar"
-        app:icon="@drawable/ic_cut" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnFinalizar"
-        style="@style/Btn.Action"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="@color/fin_red"
-        android:text="Finalizar y procesar"
-        app:icon="@drawable/ic_stop" />
-
-    <!-- gráfico en vivo de la detección de voz (30 s); alto y ancho se fijan en código -->
-    <com.fer.grabador.GraficoVoz
-        android:id="@+id/grafico"
-        android:layout_width="match_parent"
-        android:layout_height="110dp"
-        android:layout_marginTop="10dp"
-        android:visibility="gone" />
-
-    <!-- ===== Partes de la sesión (ocupa el resto; la lista scrollea ADENTRO) ===== -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="14dp"
-        android:layout_weight="1"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_layers"
-                    app:tint="?attr/colorPrimary"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="Partes de la sesión"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <ImageButton
-                    android:id="@+id/btnEscuchar"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_play"
-                    app:tint="?attr/colorPrimary"
-                    android:contentDescription="Escuchar partes" />
-            </LinearLayout>
-
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="8dp"
-                android:layout_weight="1"
-                android:scrollbars="vertical">
-
-                <TextView
-                    android:id="@+id/tvPartes"
+                    android:id="@+id/tvActTitulo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:lineSpacingExtra="3dp"
-                    android:text="(sin sesión todavía)"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="12.5sp" />
-            </ScrollView>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/tag_celeste_fg"
+                    android:textSize="14sp" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="Bloqueado: bajar volumen = cortar y enviar · Finalizar pide confirmación"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="11.5sp" />
+                <TextView
+                    android:id="@+id/tvActNotas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/tag_celeste_fg"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/pbActualizacion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    app:indicatorColor="@color/brand"
+                    app:trackColor="@color/borde_suave"
+                    app:indicatorTrackGapSize="0dp"
+                    app:trackCornerRadius="3dp"
+                    app:trackStopIndicatorSize="0dp"
+                    app:trackThickness="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/filaActBotones"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnActualizar"
+                        style="@style/Btn.Primario"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:minHeight="40dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="Actualizar"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnActDespues"
+                        style="@style/Btn.Enlace"
+                        android:layout_marginStart="8dp"
+                        android:text="Después" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- subida de un archivo -->
+            <LinearLayout
+                android:id="@+id/panelSubida"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_hoja"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_archivo_audio"
+                        app:tint="@color/brand" />
+
+                    <TextView
+                        android:id="@+id/tvSubidaNombre"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:textColor="@color/texto"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvSubidaPct"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="0 %"
+                        android:textColor="@color/texto"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/pbSubida"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    app:indicatorColor="@color/brand"
+                    app:trackColor="@color/borde_suave"
+                    app:indicatorTrackGapSize="0dp"
+                    app:trackCornerRadius="4dp"
+                    app:trackStopIndicatorSize="0dp"
+                    app:trackThickness="8dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSubidaDetalle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/texto_sec"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCancelarSubida"
+                        style="@style/Btn.Secundario"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:minHeight="44dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="Cancelar"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnIniciar"
+                style="@style/Btn.Primario"
+                android:text="Grabar reunión"
+                app:icon="@drawable/ic_mic" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnArchivo"
+                style="@style/Btn.Secundario"
+                android:layout_marginTop="8dp"
+                android:text="Enviar un archivo de audio"
+                app:icon="@drawable/ic_archivo_audio" />
+
+            <TextView
+                android:id="@+id/tvAyudaArchivo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="m4a, mp3, ogg, wav o video. También desde otra app, con Compartir."
+                android:textColor="@color/texto_sec"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFinalizar"
+                style="@style/Btn.Primario"
+                android:text="Finalizar y procesar"
+                android:visibility="gone"
+                app:icon="@drawable/ic_stop" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCortar"
+                style="@style/Btn.Secundario"
+                android:layout_marginTop="8dp"
+                android:text="Cortar y enviar ahora"
+                android:visibility="gone"
+                app:icon="@drawable/ic_cut" />
+
+            <!-- ===== Sesión (grabando o probando) ===== -->
+            <LinearLayout
+                android:id="@+id/hojaSesion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_hoja"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/filaStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_layers"
+                            app:tint="@color/brand" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvStatPartes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="0 de 0"
+                                android:textColor="@color/texto"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Partes enviadas"
+                                android:textColor="@color/texto_sec"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:background="@color/borde" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_mic"
+                            app:tint="@color/brand" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvStatClaridad"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="--"
+                                android:textColor="@color/texto"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Claridad de voz"
+                                android:textColor="@color/texto_sec"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/bloqueTiempo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/borde" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Tiempo total"
+                            android:textColor="@color/texto"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvTiempo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:letterSpacing="-0.01"
+                            android:text="0:00"
+                            android:textColor="@color/texto"
+                            android:textSize="44sp" />
+
+                        <TextView
+                            android:id="@+id/tvParte"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/texto_sec"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Nivel"
+                                android:textColor="@color/texto_sec"
+                                android:textSize="13sp" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pbNivel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:max="100"
+                                app:indicatorColor="@color/brand"
+                                app:trackColor="@color/borde_suave"
+                                app:indicatorTrackGapSize="0dp"
+                                app:trackCornerRadius="4dp"
+                                app:trackStopIndicatorSize="0dp"
+                                app:trackThickness="8dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/filaTabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="bottom"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <TextView
+                            android:id="@+id/tabPartes"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_tab_activa"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingHorizontal="14dp"
+                            android:text="Partes"
+                            android:textColor="@color/texto"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tabMicrofono"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:gravity="center"
+                            android:paddingHorizontal="14dp"
+                            android:text="Micrófono"
+                            android:textColor="@color/enlace"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/borde" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/panelPartes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="8dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Parte"
+                            android:textColor="@color/texto"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="52dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="end"
+                            android:text="Duración"
+                            android:textColor="@color/texto"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="60dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="end"
+                            android:text="Tamaño"
+                            android:textColor="@color/texto"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="84dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Estado"
+                            android:textColor="@color/texto"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/borde" />
+
+                    <LinearLayout
+                        android:id="@+id/listaPartes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEscuchar"
+                        style="@style/Btn.Enlace"
+                        android:layout_marginStart="6dp"
+                        android:text="Escuchar partes" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/panelMicrofono"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="8dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvTimer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:paddingHorizontal="14dp"
+                        android:textColor="@color/texto_sec"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:id="@+id/filaSupresion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="supresión"
+                            android:textColor="@color/texto_sec"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/slSupresion"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1"
+                            android:stepSize="1"
+                            android:valueFrom="0"
+                            android:valueTo="100"
+                            app:labelBehavior="gone"
+                            app:thumbColor="@color/brand"
+                            app:thumbRadius="10dp"
+                            app:trackColorActive="@color/brand"
+                            app:trackColorInactive="@color/borde_suave"
+                            app:trackHeight="8dp" />
+
+                        <TextView
+                            android:id="@+id/tvCalidad"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="monospace"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:id="@+id/ledVoz"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/status_dot" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEq"
+                        style="@style/Btn.Enlace"
+                        android:layout_marginStart="6dp"
+                        android:text="Ecualizador" />
+
+                    <com.fer.grabador.GraficoVoz
+                        android:id="@+id/grafico"
+                        android:layout_width="match_parent"
+                        android:layout_height="110dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===== Envíos recientes ===== -->
+            <LinearLayout
+                android:id="@+id/hojaEnvios"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_hoja"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingStart="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="4dp"
+                    android:text="Envíos recientes"
+                    android:textColor="@color/texto"
+                    android:textSize="16sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Envío"
+                        android:textColor="@color/texto"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="end"
+                        android:text="Duración"
+                        android:textColor="@color/texto"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:layout_width="84dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Estado"
+                        android:textColor="@color/texto"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/borde" />
+
+                <LinearLayout
+                    android:id="@+id/listaEnvios"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvEnviosVacio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="14dp"
+                    android:text="Todavía no hay envíos."
+                    android:textColor="@color/texto_sec"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvPie"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="@color/texto_sec"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.provider.OpenableColumns
 import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
@@ -54,8 +55,17 @@ class RecordService : Service(), CapturaAudio.Listener {
         const val ACTION_EXIT = "com.fer.grabador.EXIT"    // salir: cierra app y notificación
         const val ACTION_TEST = "com.fer.grabador.TEST"    // prueba de mic (no graba ni sube)
         const val ACTION_EQ_AUTO = "com.fer.grabador.EQ_AUTO"  // busca la mejor EQ (toggle)
+        // enviar un archivo de audio ya grabado: el Intent lleva el Uri en `data`
+        // (con FLAG_GRANT_READ_URI_PERMISSION) y EXTRA_NOMBRE / EXTRA_DUR_MS
+        const val ACTION_SEND_FILE = "com.fer.grabador.SEND_FILE"
+        const val ACTION_CANCEL_FILE = "com.fer.grabador.CANCEL_FILE"
+        const val EXTRA_NOMBRE = "nombre"
+        const val EXTRA_DUR_MS = "dur_ms"
         const val BC_SALIR = "com.fer.grabador.BC_SALIR"   // broadcast para cerrar la Activity
         const val CANAL = "grabacion"
+        // extensiones que el servidor conserva; el resto se convierte a .m4a
+        private val EXT_SERVIDOR = setOf("m4a", "mp3", "wav", "ogg", "oga", "opus",
+            "aac", "flac", "mp4", "webm", "m4b")
 
         // 300 ms de "sin voz" (VAD suavizado) bastan para cortar: el suavizado de la
         // probabilidad (~200 ms de caída) ya cubre los cierres internos de una
@@ -93,6 +103,18 @@ class RecordService : Service(), CapturaAudio.Listener {
         @Volatile var probN = 0f           // probabilidad de voz de Silero (en vivo)
         @Volatile var calidadN = -1        // claridad de la voz 0..100 (-1 sin datos)
         @Volatile var eqAutoEstado = ""    // progreso del auto-EQ ("" = apagado)
+        @Volatile var finalizandoN = false // Finalizar tocado: se sube lo pendiente
+
+        // envío de un archivo de audio (sin grabar): estado en vivo para la pantalla
+        const val FASE_COPIANDO = "copiando"
+        const val FASE_CONVIRTIENDO = "convirtiendo"
+        const val FASE_SUBIENDO = "subiendo"
+        @Volatile var enviandoArchivo = false
+        @Volatile var envioNombre = ""
+        @Volatile var envioFase = ""        // una de las FASE_*
+        @Volatile var envioPct = 0          // 0..100 de la fase actual
+        @Volatile var envioDetalle = ""     // p. ej. "25 de 41 MB" o "parte 2 de 5"
+        @Volatile var envioCancelable = true
     }
 
     private sealed class Trabajo {
@@ -136,20 +158,25 @@ class RecordService : Service(), CapturaAudio.Listener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> iniciar()
+            ACTION_START -> if (enviandoArchivo) estado = "hay un envío de archivo en curso"
+                            else iniciar()
             ACTION_CUT -> if (corriendo && !finalizando) {
                 rotar()
                 reprogramarAuto()
             }
             ACTION_FINISH -> finalizar()
-            ACTION_SHOW -> if (!corriendo && !probando) mostrarIdle()
+            ACTION_SHOW -> if (!corriendo && !probando && !enviandoArchivo) mostrarIdle()
             ACTION_EXIT -> salir()
-            ACTION_TEST -> if (probando) detenerTest(null)
+            ACTION_TEST -> if (enviandoArchivo) estado = "hay un envío de archivo en curso"
+                           else if (probando) detenerTest(null)
                            else if (!corriendo) empezarTest()
-            ACTION_EQ_AUTO -> toggleEqAuto()
+            ACTION_EQ_AUTO -> if (!enviandoArchivo) toggleEqAuto()
+            ACTION_SEND_FILE -> enviarArchivo(intent)
+            ACTION_CANCEL_FILE -> cancelarEnvio = true
             // intent null = el sistema reinició el servicio (START_STICKY) tras matarlo:
             // si había una grabación en curso, retomarla; si no, quedarse en reposo
-            else -> if (!corriendo && Prefs.sesionActiva(this).isNotEmpty()) iniciar()
+            else -> if (enviandoArchivo) { /* envío en curso: no tocar */ }
+                    else if (!corriendo && Prefs.sesionActiva(this).isNotEmpty()) iniciar()
                     else if (!corriendo) mostrarIdle()
         }
         return START_STICKY
@@ -169,6 +196,11 @@ class RecordService : Service(), CapturaAudio.Listener {
 
     /** Salir: cierra la Activity (broadcast), saca la notificación y apaga el servicio. */
     private fun salir() {
+        if (enviandoArchivo) {
+            estado = "envío en curso: esperá o cancelalo"
+            notificar(estado)
+            return
+        }
         if (probando) {  // cerrar la prueba primero, después salir
             detenerTest { salir() }
             return
@@ -423,6 +455,8 @@ class RecordService : Service(), CapturaAudio.Listener {
         }
         corriendo = true
         finalizando = false
+        finalizandoN = false
+        durReunionMs = 0L
         Ajustes.cargar(this)  // por si el servicio arranca sin pasar por la Activity
         crearCanal()
         if (Build.VERSION.SDK_INT >= 30) {
@@ -447,6 +481,7 @@ class RecordService : Service(), CapturaAudio.Listener {
             sesionId = sesion
             tTotal = System.currentTimeMillis()
             finalizando = true
+            finalizandoN = true
             reencolarPendientes(sesion)
             cola.put(Trabajo.Texto("fin"))
             cola.put(Trabajo.Fin)
@@ -515,6 +550,8 @@ class RecordService : Service(), CapturaAudio.Listener {
     private fun finalizar() {
         if (!corriendo || finalizando) return
         finalizando = true
+        durReunionMs = System.currentTimeMillis() - tTotal
+        finalizandoN = true
         Prefs.marcarFinalizando(this, true)  // sobrevive a que el SO mate el proceso
         handler.removeCallbacks(corteAuto)
         armado = false
@@ -792,11 +829,350 @@ class RecordService : Service(), CapturaAudio.Listener {
         uploader!!.start()
     }
 
+    // ---------- historial de la reunión ----------
+
+    private fun guardarHistorialReunion() {
+        if (sesion.isEmpty()) return
+        try {
+            val ahora = System.currentTimeMillis()
+            val fecha = try {
+                SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(sesion)
+            } catch (e: Exception) { null }
+            val titulo = if (fecha != null)
+                "Reunión · " + SimpleDateFormat("dd/MM HH:mm", Locale.US).format(fecha)
+            else "Reunión"
+            val dir = dirGrab()
+            val ok = dir.listFiles { f -> f.name.startsWith("ok_reunion_${sesion}_p") }?.size ?: 0
+            val fallo = (dir.listFiles { f -> f.name.startsWith("fallo_reunion_${sesion}_p") }?.size ?: 0) > 0
+            Historial.guardar(this, Historial.Envio(
+                id = "reunion_$sesion",
+                tipo = Historial.TIPO_REUNION,
+                titulo = titulo,
+                detalle = if (ok == 1) "1 parte" else "$ok partes",
+                durMs = if (durReunionMs > 0) durReunionMs else 0L,
+                estado = if (fallo) Historial.FALLO else Historial.ENVIADA,
+                ts = ahora))
+        } catch (e: Exception) {
+            // el historial es informativo: nunca debe frenar el cierre
+        }
+    }
+
+    // ---------- envío de un archivo de audio ya existente ----------
+
+    private var durReunionMs = 0L
+    @Volatile private var cancelarEnvio = false
+    @Volatile private var destruido = false
+    private var envioHilo: Thread? = null
+    private var wakeEnvio: PowerManager.WakeLock? = null
+    private var ultimoAvisoEnvio = 0L
+
+    /** Actualiza el estado y, como mucho una vez por segundo, la notificación. */
+    private fun avanceEnvio(texto: String) {
+        estado = texto
+        val ahora = SystemClock.elapsedRealtime()
+        if (ahora - ultimoAvisoEnvio >= 1000) {
+            ultimoAvisoEnvio = ahora
+            try { notificar(texto) } catch (e: Exception) { }
+        }
+    }
+
+    private fun mb(bytes: Long) = (bytes / 1_048_576L).coerceAtLeast(0)
+
+    /** Megabytes para mostrar: un decimal si son menos de 10 MB, si no entero redondeado. */
+    private fun fmtMb(bytes: Long): String {
+        val m = maxOf(0L, bytes) / 1_048_576.0
+        return if (m < 10.0) String.format(Locale.getDefault(), "%.1f", m)
+        else Math.round(m).toString()
+    }
+
+    private fun nombreBase(nombre: String): String {
+        val sin = nombre.substringBeforeLast('.', nombre)
+        val limpio = sin.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(40)
+        return limpio.ifEmpty { "audio" }
+    }
+
+    private fun borrarCarpeta(d: File) {
+        d.listFiles()?.forEach { try { it.deleteRecursively() } catch (e: Exception) { } }
+    }
+
+    /** Sube un documento con reintentos. Devuelve 200, CANCELADO o un código permanente. */
+    private fun subirConReintentos(token: String, chat: String, f: File, nombreDoc: String,
+                                   mime: String, cancelable: Boolean,
+                                   progreso: (Long, Long) -> Unit): Int {
+        var intento = 0
+        while (true) {
+            if (cancelable) envioCancelable = true
+            val code = TelegramApi.sendDocument(token, chat, f, nombreDoc, mime, progreso,
+                if (cancelable) { { cancelarEnvio } } else null)
+            if (code == 200 || code == TelegramApi.CANCELADO || esPermanente(code)) return code
+            intento++
+            avanceEnvio("enviando archivo: reintento $intento (" +
+                    (if (code == -1) "sin red" else "HTTP $code") + ")")
+            val espera = if (intento > 12) 60 else 5 * intento
+            for (i in 0 until espera) {
+                if (cancelable && cancelarEnvio) return TelegramApi.CANCELADO
+                Thread.sleep(1000)
+            }
+        }
+    }
+
+    /** Manda un texto con reintentos. Devuelve 200 o un código permanente. */
+    private fun textoConReintentos(token: String, chat: String, texto: String,
+                                   cancelable: Boolean = false): Int {
+        var intento = 0
+        while (true) {
+            if (cancelable && cancelarEnvio) return TelegramApi.CANCELADO
+            val code = TelegramApi.sendMessage(token, chat, texto)
+            if (code == 200 || esPermanente(code)) return code
+            intento++
+            val espera = if (intento > 12) 60 else 5 * intento
+            for (i in 0 until espera) {
+                if (cancelable && cancelarEnvio) return TelegramApi.CANCELADO
+                Thread.sleep(1000)
+            }
+        }
+    }
+
+    private fun tamanoDe(uri: android.net.Uri): Long {
+        if (uri.scheme == "file") {
+            return try { File(uri.path ?: return 0L).length() } catch (e: Exception) { 0L }
+        }
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+            } ?: 0L
+        } catch (e: Exception) { 0L }
+    }
+
+    private fun enviarArchivo(intent: Intent) {
+        if (corriendo || probando || enviandoArchivo) return
+        val uri = intent.data
+        if (uri == null) { mostrarIdle(); return }
+        val nombre = intent.getStringExtra(EXTRA_NOMBRE)?.takeIf { it.isNotBlank() } ?: "audio.m4a"
+        val durMs = intent.getLongExtra(EXTRA_DUR_MS, 0L)
+        val token = Prefs.token(this)
+        val chat = Prefs.chatId(this)
+        if (token.isBlank() || chat.isBlank()) {
+            estado = "ERROR: falta configurar el bot y el chat"
+            mostrarIdle()
+            return
+        }
+        val entrada = try {
+            contentResolver.openInputStream(uri)
+        } catch (e: Exception) { null }
+        if (entrada == null) {
+            estado = "ERROR al enviar el archivo: no se pudo abrir"
+            mostrarIdle()
+            return
+        }
+        val total = tamanoDe(uri)
+        val tipoVideo = try {
+            contentResolver.getType(uri)?.startsWith("video/") == true
+        } catch (e: Exception) { false }
+
+        enviandoArchivo = true
+        cancelarEnvio = false
+        envioNombre = nombre
+        envioFase = FASE_COPIANDO
+        envioPct = 0
+        envioDetalle = ""
+        envioCancelable = true
+        estado = "enviando archivo: preparando"
+        crearCanal()
+        if (Build.VERSION.SDK_INT >= 30) {
+            startForeground(1, notif("Enviando archivo…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(1, notif("Enviando archivo…"))
+        }
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeEnvio = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "grabador:envio")
+            .apply { acquire(6 * 3600 * 1000L) }
+
+        val dir = File(getExternalFilesDir(null), "archivos")
+        val idH = "archivo_${System.currentTimeMillis()}"
+
+        envioHilo = Thread {
+            var resultado = Historial.FALLO
+            var motivo = "error desconocido"
+            var durFinal: Long? = null
+            try {
+                dir.mkdirs()
+                borrarCarpeta(dir)
+                Historial.guardar(this, Historial.Envio(
+                    id = idH, tipo = Historial.TIPO_ARCHIVO, titulo = nombre,
+                    detalle = "Archivo", durMs = durMs, estado = Historial.SUBIENDO,
+                    ts = System.currentTimeMillis()))
+
+                // --- copiar ---
+                val ext = nombre.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    .filter { it.isLetterOrDigit() }.take(8).ifEmpty { "m4a" }
+                val original = File(dir, "original.$ext")
+                try {
+                    entrada.use { inp ->
+                        original.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var copiados = 0L
+                            while (true) {
+                                val n = inp.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                copiados += n
+                                if (total > 0) envioPct = (copiados * 100 / total).toInt().coerceIn(0, 100)
+                                envioDetalle = "${fmtMb(copiados)} de ${if (total > 0) fmtMb(total) else "?"} MB"
+                                avanceEnvio("enviando archivo: copiando $envioPct %")
+                                if (cancelarEnvio) throw Transcodificador.Cancelado()
+                            }
+                        }
+                    }
+                } catch (e: Transcodificador.Cancelado) {
+                    throw e
+                } catch (e: java.io.IOException) {
+                    val m = (e.message ?: "").lowercase(Locale.ROOT)
+                    throw IllegalStateException(
+                        if (m.contains("space") || m.contains("enospc")) "sin espacio"
+                        else "no se pudo leer el archivo")
+                }
+                val tam = original.length()
+                val esVideo = tipoVideo || Transcodificador.tieneVideo(original)
+                Historial.marcar(this, idH, Historial.SUBIENDO,
+                    detalle = "Archivo · ${fmtMb(tam)} MB")
+
+                // --- decidir: enviar tal cual o convertir ---
+                val extReal = nombre.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                val chico = tam <= BuildConfig.LIMITE_ARCHIVO_BYTES
+                val hayQueConvertir = !chico || esVideo || extReal !in EXT_SERVIDOR
+                var convertidas: Transcodificador.Resultado? = null
+                val base = nombreBase(nombre)
+                if (hayQueConvertir) {
+                    envioFase = FASE_CONVIRTIENDO
+                    envioPct = 0
+                    envioDetalle = ""
+                    try {
+                        convertidas = Transcodificador.convertir(original, dir, base,
+                            BuildConfig.MAX_PARTE_MIN * 60_000L,
+                            { pct ->
+                                envioPct = pct
+                                avanceEnvio("enviando archivo: convirtiendo $pct %")
+                            }, { cancelarEnvio })
+                    } catch (e: Transcodificador.Cancelado) {
+                        throw e
+                    } catch (e: Exception) {
+                        // partes a medio escribir fuera (el conversor ya borra las suyas)
+                        dir.listFiles { f -> f.name.startsWith(base + "_p") }?.forEach { it.delete() }
+                        if (!chico) {
+                            val m = (e.message ?: "").lowercase(Locale.ROOT)
+                            throw IllegalStateException(
+                                if (e is IllegalArgumentException) "sin audio"
+                                else if (m.contains("space") || m.contains("enospc")) "sin espacio"
+                                else "formato no soportado")
+                        }
+                        // archivo chico: se manda el original tal cual
+                    }
+                }
+                val partes: List<File>
+                val nombreUnico: String
+                val mimeUnico: String
+                if (convertidas != null) {
+                    original.delete()
+                    if (durMs <= 0L) durFinal = convertidas.durMs
+                    partes = convertidas.partes
+                    nombreUnico = "$base.m4a"
+                    mimeUnico = "audio/mp4"
+                } else {
+                    partes = listOf(original)
+                    nombreUnico = nombre
+                    mimeUnico = TelegramApi.mimeDe(nombre)
+                }
+                if (cancelarEnvio) throw Transcodificador.Cancelado()
+
+                envioFase = FASE_SUBIENDO
+                envioPct = 0
+                if (partes.size == 1) {
+                    // --- un solo documento ---
+                    val f = partes[0]
+                    val code = subirConReintentos(token, chat, f, nombreUnico, mimeUnico, true) { env, tot ->
+                        if (tot > 0) envioPct = (env * 100 / tot).toInt().coerceIn(0, 99)
+                        if (tot > 0 && env >= tot) {
+                            envioCancelable = false
+                            envioDetalle = "Esperando la confirmación de Telegram"
+                        } else {
+                            envioDetalle = "${fmtMb(env)} de ${fmtMb(tot)} MB"
+                        }
+                        avanceEnvio("enviando archivo: subiendo $envioPct %")
+                    }
+                    if (code == 200) envioPct = 100
+                    when {
+                        code == 200 -> resultado = Historial.ENVIADA
+                        code == TelegramApi.CANCELADO -> throw Transcodificador.Cancelado()
+                        else -> motivo = "HTTP $code (revisá token, chat o tamaño)"
+                    }
+                } else {
+                    // --- por partes: inicio, partes en orden, fin ---
+                    val codeIni = textoConReintentos(token, chat, "inicio", true)
+                    if (codeIni == TelegramApi.CANCELADO) throw Transcodificador.Cancelado()
+                    if (codeIni != 200) {
+                        motivo = "HTTP $codeIni (revisá token o chat)"
+                    } else {
+                        envioCancelable = false
+                        var algunFallo = false
+                        try {
+                            val totalBytes = partes.sumOf { it.length() }.coerceAtLeast(1L)
+                            var acum = 0L
+                            partes.forEachIndexed { i, f ->
+                                envioDetalle = "parte ${i + 1} de ${partes.size}"
+                                val ya = acum
+                                val code = subirConReintentos(token, chat, f, f.name, "audio/mp4", false) { env, _ ->
+                                    envioPct = ((ya + env) * 100 / totalBytes).toInt().coerceIn(0, 100)
+                                    avanceEnvio("enviando archivo: subiendo $envioPct %")
+                                }
+                                if (code != 200) {
+                                    algunFallo = true
+                                    motivo = "HTTP $code en la parte ${i + 1}"
+                                }
+                                acum += f.length()
+                                f.delete()
+                            }
+                        } finally {
+                            // el servidor no debe quedar con la sesión abierta
+                            try { textoConReintentos(token, chat, "fin") } catch (e: Exception) { }
+                        }
+                        if (!algunFallo) resultado = Historial.ENVIADA
+                    }
+                }
+            } catch (e: Transcodificador.Cancelado) {
+                resultado = Historial.CANCELADO
+                motivo = ""
+            } catch (e: IllegalStateException) {
+                motivo = e.message ?: "error"
+            } catch (e: Exception) {
+                motivo = e.message ?: e.javaClass.simpleName
+            } finally {
+                try { borrarCarpeta(dir) } catch (e: Exception) { }
+                try { Historial.marcar(this, idH, resultado, durMs = durFinal) } catch (e: Exception) { }
+                estado = when (resultado) {
+                    Historial.ENVIADA -> "listo: archivo enviado, la PC está procesando"
+                    Historial.CANCELADO -> "envío cancelado"
+                    else -> "ERROR al enviar el archivo: $motivo"
+                }
+                enviandoArchivo = false
+                envioFase = ""
+                envioCancelable = true
+                try { wakeEnvio?.release() } catch (e: Exception) { }
+                wakeEnvio = null
+                if (resultado == Historial.ENVIADA) vibrar(400)
+                if (!destruido) handler.post { mostrarIdle() }
+            }
+        }.apply { isDaemon = true }
+        envioHilo!!.start()
+    }
+
     private fun terminarServicio() {
         estado = "listo: todo enviado, la PC está procesando"
         corriendo = false
         uploaderActivo = false
         nivelN = 0
+        finalizandoN = false
+        guardarHistorialReunion()
         Prefs.limpiarSesion(this)
         mediaSession?.release()
         mediaSession = null
@@ -835,7 +1211,9 @@ class RecordService : Service(), CapturaAudio.Listener {
             .setOngoing(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(piApp)
-        if (corriendo) {
+        if (enviandoArchivo) {
+            // enviando un archivo: sin acciones (la pantalla tiene el botón Cancelar)
+        } else if (corriendo) {
             // grabando: Finalizar (abre la app con confirmación) + Cortar
             val piFin = PendingIntent.getActivity(
                 this, 2,
@@ -876,6 +1254,12 @@ class RecordService : Service(), CapturaAudio.Listener {
         eqFase = 0
         eqAutoEstado = ""
         probando = false
+        finalizandoN = false
+        destruido = true
+        if (enviandoArchivo) {        // cortar el envío de archivo en curso
+            cancelarEnvio = true
+            envioHilo?.interrupt()
+        }
         uploaderActivo = false        // frenar el hilo de subidas (evita hilos huérfanos)
         uploader?.interrupt()
         captura?.abortar()

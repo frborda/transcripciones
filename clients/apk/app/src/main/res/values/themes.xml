@@ -1,29 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Grabador" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Grabador" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/on_brand</item>
-        <item name="colorPrimaryContainer">@color/brand_dark</item>
-        <item name="colorOnPrimaryContainer">#E0E7FF</item>
-        <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="colorPrimaryContainer">@color/etapa_actual</item>
+        <item name="colorOnPrimaryContainer">@color/texto</item>
+        <item name="colorSecondaryContainer">@color/btn_sec</item>
+        <item name="colorOnSecondaryContainer">@color/texto</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/brand</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Grabador.Dialogo</item>
     </style>
 
-    <!-- Botones de acción (relleno de color semántico, tamaño contenido) -->
-    <style name="Btn.Action" parent="Widget.Material3.Button">
+    <!-- Diálogos con estilo Odoo -->
+    <style name="ThemeOverlay.Grabador.Dialogo" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/Grabador.Dialogo</item>
+        <item name="colorSurface">@android:color/white</item>
+        <item name="colorSurfaceContainerHigh">@android:color/white</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Grabador.Dialogo.Titulo</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Grabador.Dialogo.BtnPositivo</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Grabador.Dialogo.BtnTexto</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Grabador.Dialogo.BtnTexto</item>
+    </style>
+
+    <style name="Grabador.Dialogo" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@android:color/white</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Grabador.Dialogo</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Grabador.Dialogo</item>
+    </style>
+
+    <style name="ShapeAppearance.Grabador.Dialogo" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">6dp</item>
+    </style>
+
+    <style name="Grabador.Dialogo.Titulo" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#212529</item>
+    </style>
+
+    <style name="Grabador.Dialogo.BtnPositivo" parent="Widget.Material3.Button">
+        <item name="backgroundTint">#71639E</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="cornerRadius">4dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Grabador.Dialogo.BtnTexto" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">#665990</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="Btn.Base" parent="Widget.Material3.Button">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/on_action</item>
-        <item name="iconTint">@color/on_action</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
         <item name="iconSize">20dp</item>
         <item name="iconGravity">textStart</item>
         <item name="iconPadding">10dp</item>
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">4dp</item>
+    </style>
+
+    <style name="Btn.Primario" parent="Btn.Base">
+        <item name="backgroundTint">@color/brand</item>
+        <item name="android:textColor">@color/on_brand</item>
+        <item name="iconTint">@color/on_brand</item>
+    </style>
+
+    <style name="Btn.Secundario" parent="Btn.Base">
+        <item name="backgroundTint">@color/btn_sec</item>
+        <item name="android:textColor">@color/texto</item>
+        <item name="iconTint">@color/texto</item>
+        <item name="strokeColor">@color/borde</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="Btn.Enlace" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textColor">@color/enlace</item>
+        <item name="iconTint">@color/enlace</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <!-- Texto de etiqueta (píldora); el fondo y el color se ponen por código -->
+    <style name="Etiqueta">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:paddingVertical">3dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">3dp</item>
     </style>
 </resources>

@@ -6,12 +6,13 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 
 /** Cliente mínimo de la Bot API de Telegram (sin dependencias externas). */
 object TelegramApi {
 
     private fun api(token: String, metodo: String) =
-        URL("https://api.telegram.org/bot$token/$metodo")
+        URL("${BuildConfig.API_BASE}/bot$token/$metodo")
 
     /** Código HTTP de la respuesta (200 = OK), o -1 si falló la red/conexión.
      *  Devolver el código deja que el llamador distinga un error permanente
@@ -35,9 +36,36 @@ object TelegramApi {
         }
     }
 
-    fun sendDocument(token: String, chatId: String, archivo: File): Int {
+    /** Devuelto por [sendDocument] si el llamador canceló la subida. */
+    const val CANCELADO = -2
+
+    /** MIME según la extensión del nombre. */
+    fun mimeDe(nombre: String): String =
+        when (nombre.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
+            "m4a", "mp4", "m4b", "aac" -> "audio/mp4"
+            "mp3" -> "audio/mpeg"
+            "ogg", "oga", "opus" -> "audio/ogg"
+            "wav" -> "audio/wav"
+            "flac" -> "audio/flac"
+            "webm" -> "audio/webm"
+            "3gp", "amr" -> "audio/3gpp"
+            else -> "audio/mpeg"
+        }
+
+    private fun limpiarNombre(n: String) =
+        n.replace('"', '_').replace('\\', '_').replace('/', '_')
+            .replace('\r', '_').replace('\n', '_')
+
+    /** Sube [archivo] como documento. Devuelve el código HTTP, -1 si falló la red
+     *  o [CANCELADO] si [cancelado] dio true (se corta la conexión). */
+    fun sendDocument(token: String, chatId: String, archivo: File,
+                     nombre: String = archivo.name,
+                     mime: String = "audio/mp4",
+                     onProgreso: ((enviados: Long, total: Long) -> Unit)? = null,
+                     cancelado: (() -> Boolean)? = null): Int {
         val boundary = "----grabador" + System.currentTimeMillis()
         val con = api(token, "sendDocument").openConnection() as HttpURLConnection
+        var corte = false
         return try {
             con.requestMethod = "POST"
             con.doOutput = true
@@ -45,19 +73,32 @@ object TelegramApi {
             con.readTimeout = 300000
             con.setChunkedStreamingMode(64 * 1024)
             con.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            val total = archivo.length()
             DataOutputStream(con.outputStream).use { out ->
-                out.writeBytes("--$boundary\r\n")
-                out.writeBytes("Content-Disposition: form-data; name=\"chat_id\"\r\n\r\n")
-                out.write(chatId.toByteArray(Charsets.UTF_8))
-                out.writeBytes("\r\n--$boundary\r\n")
-                out.writeBytes("Content-Disposition: form-data; name=\"document\"; filename=\"${archivo.name}\"\r\n")
-                out.writeBytes("Content-Type: audio/mp4\r\n\r\n")
-                archivo.inputStream().use { it.copyTo(out, 64 * 1024) }
-                out.writeBytes("\r\n--$boundary--\r\n")
+                fun txt(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
+                txt("--$boundary\r\n")
+                txt("Content-Disposition: form-data; name=\"chat_id\"\r\n\r\n")
+                txt(chatId)
+                txt("\r\n--$boundary\r\n")
+                txt("Content-Disposition: form-data; name=\"document\"; filename=\"${limpiarNombre(nombre)}\"\r\n")
+                txt("Content-Type: $mime\r\n\r\n")
+                archivo.inputStream().use { inp ->
+                    val buf = ByteArray(64 * 1024)
+                    var enviados = 0L
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        enviados += n
+                        onProgreso?.invoke(enviados, total)
+                        if (cancelado?.invoke() == true) { corte = true; con.disconnect(); break }
+                    }
+                }
+                if (!corte) txt("\r\n--$boundary--\r\n")
             }
-            con.responseCode
+            if (corte) CANCELADO else con.responseCode
         } catch (e: Exception) {
-            -1
+            if (corte || cancelado?.invoke() == true) CANCELADO else -1
         } finally {
             con.disconnect()
         }

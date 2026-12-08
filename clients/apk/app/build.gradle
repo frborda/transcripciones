@@ -3,6 +3,10 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+
 android {
     namespace 'com.fer.grabador'
     compileSdk 34
@@ -11,15 +15,30 @@ android {
         applicationId "com.fer.grabador"
         minSdk 26
         targetSdk 34
-        versionCode 36
-        versionName "2.4.4"
+        versionCode Integer.parseInt((project.findProperty('verCode') ?: '38').toString())
+        versionName (project.findProperty('verName') ?: '2.6.0').toString()
         // solo ARM64 (todos los teléfonos modernos): ONNX Runtime pesa ~15 MB por ABI
         ndk { abiFilters 'arm64-v8a' }
+        buildConfigField "String", "API_BASE", '"https://api.telegram.org"'
+        buildConfigField "long", "LIMITE_ARCHIVO_BYTES", "51380224L"
+        buildConfigField "int", "MAX_PARTE_MIN", "90"
+        // direccion de consulta de actualizaciones: se lee de local.properties (update.url); vacia = apagada
+        buildConfigField "String", "UPDATE_URL", "\"" + (localProps.getProperty('update.url') ?: '') + "\""
     }
     buildFeatures { buildConfig true }
     buildTypes {
         release {
             minifyEnabled false
+        }
+        // solo para probar en emulador contra tools/mock_telegram.py
+        emu {
+            initWith debug
+            matchingFallbacks = ['debug']
+            ndk { abiFilters 'arm64-v8a', 'x86_64' }
+            buildConfigField "String", "API_BASE", '"http://10.0.2.2:8099"'
+            buildConfigField "long", "LIMITE_ARCHIVO_BYTES", "5242880L"
+            buildConfigField "int", "MAX_PARTE_MIN", "10"
+            buildConfigField "String", "UPDATE_URL", '"http://10.0.2.2:8099/actualizacion/version.json"'
         }
     }
     compileOptions {

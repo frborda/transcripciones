@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="22dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp">
+
+    <GridLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="2">
+
+        <TextView
+            android:layout_width="84dp"
+            android:layout_height="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:text="Archivo"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:id="@+id/tvArchNombre"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_columnWeight="1"
+            android:ellipsize="middle"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textColor="@color/enlace" />
+
+        <TextView
+            android:layout_width="84dp"
+            android:layout_height="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:text="Duración"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:id="@+id/tvArchDuracion"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_columnWeight="1"
+            android:gravity="center_vertical"
+            android:text="--"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:layout_width="84dp"
+            android:layout_height="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:text="Tamaño"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:id="@+id/tvArchTamano"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_columnWeight="1"
+            android:gravity="center_vertical"
+            android:text="--"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:layout_width="84dp"
+            android:layout_height="32dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:text="Destino"
+            android:textColor="@color/texto" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_columnWeight="1"
+            android:gravity="center_vertical"
+            android:text="Chat del bot de Telegram"
+            android:textColor="@color/texto" />
+    </GridLayout>
+
+    <TextView
+        android:id="@+id/tvArchAviso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_aviso"
+        android:lineSpacingExtra="3dp"
+        android:padding="11dp"
+        android:text="Hasta 50 MB se envía tal cual. Si pesa más, la app lo convierte antes de enviarlo."
+        android:textColor="@color/tag_celeste_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="3dp"
+        android:text="Se procesa igual que una grabación: los 6 PDFs llegan por Telegram."
+        android:textColor="@color/texto_sec"
+        android:textSize="13sp" />
+</LinearLayout>
